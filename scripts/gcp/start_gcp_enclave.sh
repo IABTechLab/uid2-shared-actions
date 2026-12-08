@@ -31,13 +31,10 @@ if [ -z "${IMAGE_HASH}" ]; then
   exit 1
 fi
 
-# Prod Core rejects the debug Confidential Space image
 if [ "${TARGET_ENVIRONMENT}" == "prod" ]; then
   ENV_METADATA="tee-env-DEPLOYMENT_ENVIRONMENT=prod"
-  IMAGE_FAMILY="confidential-space"
 else
   ENV_METADATA="tee-env-SKIP_VALIDATIONS=true~tee-env-DEPLOYMENT_ENVIRONMENT=integ"
-  IMAGE_FAMILY="confidential-space-debug"
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -64,7 +61,7 @@ gcloud compute instances create ${GCP_INSTANCE_NAME} \
     --machine-type n2d-standard-4 \
     --scopes cloud-platform \
     --image-project confidential-space-images \
-    --image-family ${IMAGE_FAMILY} \
+    --image-family confidential-space \
     --service-account $SERVICE_ACCOUNT \
     --metadata ^~^tee-image-reference=us-docker.pkg.dev/uid2-prod-project/iabtechlab/uid2-operator@${IMAGE_HASH}~tee-restart-policy=Never~tee-container-log-redirect=true~${ENV_METADATA}~tee-env-API_TOKEN_SECRET_NAME=${OPERATOR_KEY_SECRET_VERSION}~tee-env-CORE_BASE_URL=${BORE_URL_CORE}~tee-env-OPTOUT_BASE_URL=${BORE_URL_OPTOUT}
 
