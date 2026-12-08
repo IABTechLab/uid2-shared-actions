@@ -61,7 +61,7 @@ gcloud compute instances create ${GCP_INSTANCE_NAME} \
     --machine-type n2d-standard-4 \
     --scopes cloud-platform \
     --image-project confidential-space-images \
-    --image-family confidential-space-debug \
+    --image-family confidential-space \
     --service-account $SERVICE_ACCOUNT \
     --metadata ^~^tee-image-reference=us-docker.pkg.dev/uid2-prod-project/iabtechlab/uid2-operator@${IMAGE_HASH}~tee-restart-policy=Never~tee-container-log-redirect=true~${ENV_METADATA}~tee-env-API_TOKEN_SECRET_NAME=${OPERATOR_KEY_SECRET_VERSION}~tee-env-CORE_BASE_URL=${BORE_URL_CORE}~tee-env-OPTOUT_BASE_URL=${BORE_URL_OPTOUT}
 

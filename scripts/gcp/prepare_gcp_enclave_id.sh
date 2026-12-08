@@ -7,7 +7,7 @@ if [ -z "${IMAGE_HASH}" ]; then
 fi
 
 # Generate enclave ID
-ENCLAVE_STR="V1,true,${IMAGE_HASH}"
+ENCLAVE_STR="V1,false,${IMAGE_HASH}"
 echo "ENCLAVE_STR=${ENCLAVE_STR}"
 
 ENCLAVE_ID=$(echo -n ${ENCLAVE_STR} | openssl dgst -sha256 -binary | openssl base64)
