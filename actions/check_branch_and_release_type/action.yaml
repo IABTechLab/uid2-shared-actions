@@ -1,5 +1,5 @@
 name: Checks the branch and release type
-description: 'Enforces that pre-release builds are done on a release branch and release builds are done on the default branch'
+description: 'Enforces that Snapshot builds are not done on the default branch and that release builds are done only on the default branch or a release-yyyy-[qQhH][1-4] branch'
 inputs:
   release_type:
     description: The type of version number to return. Must be one of [Snapshot, Patch, Minor or Major]
@@ -21,23 +21,12 @@ runs:
     - name: Check if Release
       id: checkRelease
       shell: bash
-      run: |
-          FORCE_RELEASE=${{ inputs.force_release == 'yes' }}
-          FORCE_NOT_RELEASE=${{ inputs.force_release == 'no' }}
-          CHECK_BRANCH_FOR_RELEASE=${{ inputs.force_release == 'branch' }}
-          BRANCH_ALLOWS_RELEASE=${{ (inputs.release_type == 'Major' || inputs.release_type == 'Minor' || inputs.release_type == 'Patch') && (github.event.repository.default_branch == github.ref_name || startsWith(github.ref_name, 'release')) }}
-          if $FORCE_RELEASE; then
-            ISRELEASE=true
-          elif $FORCE_NOT_RELEASE; then
-            ISRELEASE=false
-          elif ($CHECK_BRANCH_FOR_RELEASE) && ($BRANCH_ALLOWS_RELEASE); then
-            ISRELEASE=true
-          else
-            ISRELEASE=false
-          fi
-          echo "Setting IS_RELEASE to $ISRELEASE"
-          echo "IS_RELEASE=$ISRELEASE" >> $GITHUB_OUTPUT
-          echo "NOT_SNAPSHOT=$BRANCH_ALLOWS_RELEASE" >> $GITHUB_OUTPUT
+      env:
+        RELEASE_TYPE: ${{ inputs.release_type }}
+        FORCE_RELEASE: ${{ inputs.force_release }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH}/check_release.sh"
 
     - name: Fail if Pre-release on Default branch
       if: ${{ inputs.release_type == 'Snapshot' && github.event.repository.default_branch == github.ref_name }}
@@ -53,11 +42,11 @@ runs:
           script: |
             core.setFailed(`Snapshot packages can not be created on the default branch. Release Type: ${process.env.RELEASE_TYPE}, Branch: ${process.env.GITHUB_REF_NAME}`)
 
-    - name: Fail if Release and not on Default branch or release-yyyy-q branch
-      if: ${{ inputs.release_type != 'Snapshot' && github.event.repository.default_branch != github.ref_name && !startsWith(github.ref_name, 'release')}}
+    - name: Fail if Release and not on Default branch or release branch
+      if: ${{ inputs.release_type != 'Snapshot' && steps.checkRelease.outputs.BRANCH_ALLOWED != 'true' }}
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         RELEASE_TYPE: ${{ inputs.release_type }}
       with:
           script: |
-            core.setFailed(`Releases can only be created on a Default or release-yyyy-q branch. Release Type: ${process.env.RELEASE_TYPE}, Branch: ${process.env.GITHUB_REF_NAME}`)
+            core.setFailed(`Releases can only be created on the default branch or a release-yyyy-[qQhH][1-4] branch (e.g. release-2026-Q4, release-2027-H1). Release Type: ${process.env.RELEASE_TYPE}, Branch: ${process.env.GITHUB_REF_NAME}`)
