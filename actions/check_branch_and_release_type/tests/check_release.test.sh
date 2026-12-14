@@ -63,7 +63,12 @@ check "empty default, ref main"        "main"                    ""       Patch 
 # Release type
 check "Snapshot on release branch"     "release-2026-Q4"         "main"   Snapshot branch "false false true"
 check "Snapshot on feature branch"     "feature/foo"             "main"   Snapshot branch "false false false"
-check "lowercase patch is not a release type" "main"             "main"   patch    branch "false false true"
+check "lowercase patch"                "main"                    "main"   patch    branch "true true true"
+check "uppercase PATCH"                "main"                    "main"   PATCH    branch "true true true"
+check "mixed-case mAjOr"               "release-2026-Q4"         "main"   mAjOr    branch "true true true"
+check "lowercase snapshot"             "release-2026-Q4"         "main"   snapshot branch "false false true"
+check "unknown release type"           "main"                    "main"   Release  branch "false false true"
+check "release type with whitespace"   "main"                    "main"   " Patch" branch "false false true"
 
 # force_release
 check "force yes on allowed branch"    "main"                    "main"   Patch    yes "true true true"
@@ -71,6 +76,9 @@ check "force yes on feature branch"    "feature/foo"             "main"   Patch 
 check "force yes with Snapshot"        "feature/foo"             "main"   Snapshot yes "true false false"
 check "force no on allowed branch"     "main"                    "main"   Patch    no  "false true true"
 check "unrecognised force_release"     "main"                    "main"   Patch    ""  "false true true"
+check "force_release Yes"              "feature/foo"             "main"   Patch    Yes "true false false"
+check "force_release NO"               "main"                    "main"   Patch    NO  "false true true"
+check "force_release BRANCH"           "main"                    "main"   Patch    BRANCH "true true true"
 
 # GITHUB_OUTPUT is required
 if GITHUB_REF_NAME=main DEFAULT_BRANCH=main RELEASE_TYPE=Patch FORCE_RELEASE=branch \

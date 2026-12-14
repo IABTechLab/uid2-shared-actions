@@ -12,9 +12,9 @@
 # Inputs (env):
 #   GITHUB_REF_NAME  branch name (runner-provided)
 #   DEFAULT_BRANCH   github.event.repository.default_branch
-#   RELEASE_TYPE     Snapshot, Patch, Minor or Major
+#   RELEASE_TYPE     Snapshot, Patch, Minor or Major (case-insensitive)
 #   FORCE_RELEASE    'yes' forces a release, 'no' forces no release, 'branch' decides from
-#                    RELEASE_TYPE and the branch
+#                    RELEASE_TYPE and the branch (case-insensitive)
 #   GITHUB_OUTPUT    file the step outputs are appended to
 #
 # Outputs (true/false):
@@ -41,12 +41,18 @@ else
   BRANCH_ALLOWED=false
 fi
 
-case "$RELEASE_TYPE" in
-  Major|Minor|Patch) NOT_SNAPSHOT=$BRANCH_ALLOWED ;;
+# RELEASE_TYPE and FORCE_RELEASE are matched case-insensitively, the same way GitHub expressions
+# compare strings (the fail steps in action.yaml use expressions). Callers rely on this: scheduled
+# publish-all-operators runs in uid2-operator pass release_type 'patch'.
+RELEASE_TYPE_LC=$(printf '%s' "$RELEASE_TYPE" | tr '[:upper:]' '[:lower:]')
+FORCE_RELEASE_LC=$(printf '%s' "$FORCE_RELEASE" | tr '[:upper:]' '[:lower:]')
+
+case "$RELEASE_TYPE_LC" in
+  major|minor|patch) NOT_SNAPSHOT=$BRANCH_ALLOWED ;;
   *)                 NOT_SNAPSHOT=false ;;
 esac
 
-case "$FORCE_RELEASE" in
+case "$FORCE_RELEASE_LC" in
   yes)    IS_RELEASE=true ;;
   branch) IS_RELEASE=$NOT_SNAPSHOT ;;
   *)      IS_RELEASE=false ;;   # 'no' or unrecognised
