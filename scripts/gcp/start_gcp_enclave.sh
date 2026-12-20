@@ -31,11 +31,14 @@ if [ -z "${IMAGE_HASH}" ]; then
   exit 1
 fi
 
-if [ "${TARGET_ENVIRONMENT}" == "prod" ]; then
-  ENV_METADATA="tee-env-DEPLOYMENT_ENVIRONMENT=prod"
-else
-  ENV_METADATA="tee-env-SKIP_VALIDATIONS=true~tee-env-DEPLOYMENT_ENVIRONMENT=integ"
-fi
+# Only the local environment applies the URL variables; mock Core and opt-out sit behind bore tunnels.
+case "${TARGET_ENVIRONMENT}" in
+  mock) ENV_METADATA="tee-env-DEPLOYMENT_ENVIRONMENT=local~tee-env-CORE_BASE_URL=${BORE_URL_CORE}~tee-env-OPTOUT_BASE_URL=${BORE_URL_OPTOUT}" ;;
+  integ|prod) ENV_METADATA="tee-env-DEPLOYMENT_ENVIRONMENT=${TARGET_ENVIRONMENT}" ;;
+  *)
+    echo "Arguments not supported: TARGET_ENVIRONMENT=${TARGET_ENVIRONMENT}"
+    exit 1 ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GCP_INSTANCE_NAME="ci-test-${RANDOM}"
@@ -63,7 +66,7 @@ gcloud compute instances create ${GCP_INSTANCE_NAME} \
     --image-project confidential-space-images \
     --image-family confidential-space \
     --service-account $SERVICE_ACCOUNT \
-    --metadata ^~^tee-image-reference=us-docker.pkg.dev/uid2-prod-project/iabtechlab/uid2-operator@${IMAGE_HASH}~tee-restart-policy=Never~tee-container-log-redirect=true~${ENV_METADATA}~tee-env-API_TOKEN_SECRET_NAME=${OPERATOR_KEY_SECRET_VERSION}~tee-env-CORE_BASE_URL=${BORE_URL_CORE}~tee-env-OPTOUT_BASE_URL=${BORE_URL_OPTOUT}
+    --metadata ^~^tee-image-reference=us-docker.pkg.dev/uid2-prod-project/iabtechlab/uid2-operator@${IMAGE_HASH}~tee-restart-policy=Never~tee-container-log-redirect=true~${ENV_METADATA}~tee-env-API_TOKEN_SECRET_NAME=${OPERATOR_KEY_SECRET_VERSION}
 
 # Export to GitHub output
 echo "GCP_INSTANCE_NAME=${GCP_INSTANCE_NAME}"

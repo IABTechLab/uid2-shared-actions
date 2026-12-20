@@ -47,7 +47,12 @@ else
 fi
 
 LOCATION="East US"
-DEPLOYMENT_ENV="integ"
+# Only the local environment applies the URL parameters; mock Core and opt-out sit behind bore tunnels.
+if [ ${TARGET_ENVIRONMENT} == "mock" ]; then
+  DEPLOYMENT_ENV="local"
+else
+  DEPLOYMENT_ENV="${TARGET_ENVIRONMENT}"
+fi
 AZURE_CONTAINER_GROUP_NAME="ci-test-${RANDOM}"
 DEPLOYMENT_NAME=${AZURE_CONTAINER_GROUP_NAME}
 
@@ -56,7 +61,6 @@ jq_string_update ${PARAMETERS_FILE} parameters.location.value "${LOCATION}"
 jq_string_update ${PARAMETERS_FILE} parameters.identity.value "${IDENTITY}"
 jq_string_update ${PARAMETERS_FILE} parameters.vaultName.value "${VAULT_NAME}"
 jq_string_update ${PARAMETERS_FILE} parameters.operatorKeySecretName.value "${OPERATOR_KEY_NAME}"
-jq_string_update ${PARAMETERS_FILE} parameters.skipValidations.value "true"
 jq_string_update ${PARAMETERS_FILE} parameters.deploymentEnvironment.value "${DEPLOYMENT_ENV}"
 jq_string_update ${PARAMETERS_FILE} parameters.coreBaseUrl.value "${BORE_URL_CORE}"
 jq_string_update ${PARAMETERS_FILE} parameters.optoutBaseUrl.value "${BORE_URL_OPTOUT}"

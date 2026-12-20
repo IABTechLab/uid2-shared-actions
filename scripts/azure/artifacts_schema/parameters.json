@@ -25,9 +25,6 @@
     },
     "optoutBaseUrl": {
       "value": ""
-    },
-    "skipValidations": {
-      "value": ""
     }
   }
 }

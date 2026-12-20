@@ -37,10 +37,14 @@ source "${SCRIPT_DIR}/aks_env.sh"
 
 if [ ${TARGET_ENVIRONMENT} == "mock" ]; then
   export KEYVAULT_SECRET_NAME="opr-e2e-vn-aks-opr-key-name"
+  # Only the local environment applies the URL variables; mock Core and opt-out sit behind bore tunnels.
+  DEPLOYMENT_ENV="local"
 elif [ ${TARGET_ENVIRONMENT} == "integ" ]; then
   export KEYVAULT_SECRET_NAME="opr-e2e-vn-aks-opr-key-name-integ"
+  DEPLOYMENT_ENV="integ"
 elif [ ${TARGET_ENVIRONMENT} == "prod" ]; then
   export KEYVAULT_SECRET_NAME="opr-e2e-vn-aks-opr-key-name-prod"
+  DEPLOYMENT_ENV="prod"
 else
   echo "Arguments not supported: TARGET_ENVIRONMENT=${TARGET_ENVIRONMENT}"
   exit 1
@@ -113,13 +117,15 @@ else
   sed -i "s#IDENTITY_PLACEHOLDER#${MANAGED_IDENTITY_ID}#g" "${OUTPUT_TEMPLATE_FILE}"
   sed -i "s#VAULT_NAME_PLACEHOLDER#${KEYVAULT_NAME}#g" "${OUTPUT_TEMPLATE_FILE}"
   sed -i "s#OPERATOR_KEY_SECRET_NAME_PLACEHOLDER#${KEYVAULT_SECRET_NAME}#g" "${OUTPUT_TEMPLATE_FILE}"
-  sed -i "s#DEPLOYMENT_ENVIRONMENT_PLACEHOLDER#integ#g" "${OUTPUT_TEMPLATE_FILE}"
+  sed -i "s#DEPLOYMENT_ENVIRONMENT_PLACEHOLDER#${DEPLOYMENT_ENV}#g" "${OUTPUT_TEMPLATE_FILE}"
   # Make deployment name unique per run to avoid Azure resource conflicts
   sed -i "s#operator-deployment#operator-deployment-${RUN_ID}#g" "${OUTPUT_TEMPLATE_FILE}"
   cat ${OUTPUT_TEMPLATE_FILE}
 
-  # Add bore URLs for connecting to mock core/optout services (used in all E2E test environments)
-  python3 ${SHARED_ACTIONS_ROOT}/scripts/aks/add_env.py ${OUTPUT_TEMPLATE_FILE} uid2-operator CORE_BASE_URL ${BORE_URL_CORE} OPTOUT_BASE_URL ${BORE_URL_OPTOUT} SKIP_VALIDATIONS true
+  # Add bore URLs for connecting to mock core/optout services
+  if [ ${TARGET_ENVIRONMENT} == "mock" ]; then
+    python3 ${SHARED_ACTIONS_ROOT}/scripts/aks/add_env.py ${OUTPUT_TEMPLATE_FILE} uid2-operator CORE_BASE_URL ${BORE_URL_CORE} OPTOUT_BASE_URL ${BORE_URL_OPTOUT}
+  fi
 
   cat ${OUTPUT_TEMPLATE_FILE}
   # --- Finished updating yaml file with resources ---
