@@ -92,6 +92,23 @@ INPUT_TEMPLATE_FILE="${OPERATOR_ROOT}/scripts/azure-aks/deployment/operator.yaml
 OUTPUT_TEMPLATE_FILE="${OUTPUT_DIR}/operator.yaml"
 OUTPUT_POLICY_DIGEST_FILE="${OUTPUT_DIR}/aks-digest.txt"
 
+# Integ and prod deploy the released operator.yaml, policy included, and only fill its placeholders
+if [ ${TARGET_ENVIRONMENT} != "mock" ]; then
+  IMAGE_VERSION="${IMAGE_VERSION}" FLAVOUR="azure-aks" OUTPUT_DIR="${OUTPUT_DIR}" \
+    bash "${SCRIPT_DIR}/../azure/download_deployment_files.sh"
+  sed -i "s#IDENTITY_PLACEHOLDER#${MANAGED_IDENTITY_ID}#g" "${OUTPUT_TEMPLATE_FILE}"
+  sed -i "s#VAULT_NAME_PLACEHOLDER#${KEYVAULT_NAME}#g" "${OUTPUT_TEMPLATE_FILE}"
+  sed -i "s#OPERATOR_KEY_SECRET_NAME_PLACEHOLDER#${KEYVAULT_SECRET_NAME}#g" "${OUTPUT_TEMPLATE_FILE}"
+  sed -i "s#DEPLOYMENT_ENVIRONMENT_PLACEHOLDER#${DEPLOYMENT_ENV}#g" "${OUTPUT_TEMPLATE_FILE}"
+  cat ${OUTPUT_TEMPLATE_FILE}
+  if [ -z "${GITHUB_OUTPUT}" ]; then
+    echo "Not in GitHub action"
+  else
+    echo "TEMPLATE_FILE=${OUTPUT_TEMPLATE_FILE}" >> ${GITHUB_OUTPUT}
+  fi
+  exit 0
+fi
+
 if [[ -d ${OUTPUT_DIR} ]]; then
   echo "${OUTPUT_DIR} exists, skipping - this only happens during local testing"
 else

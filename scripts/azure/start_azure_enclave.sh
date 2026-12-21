@@ -46,24 +46,36 @@ else
   exit 1
 fi
 
-LOCATION="East US"
-# Only the local environment applies the URL parameters; mock Core and opt-out sit behind bore tunnels.
-if [ ${TARGET_ENVIRONMENT} == "mock" ]; then
-  DEPLOYMENT_ENV="local"
-else
-  DEPLOYMENT_ENV="${TARGET_ENVIRONMENT}"
-fi
-AZURE_CONTAINER_GROUP_NAME="ci-test-${RANDOM}"
-DEPLOYMENT_NAME=${AZURE_CONTAINER_GROUP_NAME}
+RUN_SUFFIX="ci-test-${RANDOM}"
 
-jq_string_update ${PARAMETERS_FILE} parameters.containerGroupName.value "${AZURE_CONTAINER_GROUP_NAME}"
-jq_string_update ${PARAMETERS_FILE} parameters.location.value "${LOCATION}"
-jq_string_update ${PARAMETERS_FILE} parameters.identity.value "${IDENTITY}"
-jq_string_update ${PARAMETERS_FILE} parameters.vaultName.value "${VAULT_NAME}"
-jq_string_update ${PARAMETERS_FILE} parameters.operatorKeySecretName.value "${OPERATOR_KEY_NAME}"
-jq_string_update ${PARAMETERS_FILE} parameters.deploymentEnvironment.value "${DEPLOYMENT_ENV}"
-jq_string_update ${PARAMETERS_FILE} parameters.coreBaseUrl.value "${BORE_URL_CORE}"
-jq_string_update ${PARAMETERS_FILE} parameters.optoutBaseUrl.value "${BORE_URL_OPTOUT}"
+if [ ${TARGET_ENVIRONMENT} == "mock" ]; then
+  # e2e's own template: only the local environment applies the URL parameters, and mock Core and opt-out sit behind bore tunnels
+  AZURE_CONTAINER_GROUP_NAME="${RUN_SUFFIX}"
+  jq_string_update ${PARAMETERS_FILE} parameters.containerGroupName.value "${AZURE_CONTAINER_GROUP_NAME}"
+  jq_string_update ${PARAMETERS_FILE} parameters.location.value "East US"
+  jq_string_update ${PARAMETERS_FILE} parameters.identity.value "${IDENTITY}"
+  jq_string_update ${PARAMETERS_FILE} parameters.vaultName.value "${VAULT_NAME}"
+  jq_string_update ${PARAMETERS_FILE} parameters.operatorKeySecretName.value "${OPERATOR_KEY_NAME}"
+  jq_string_update ${PARAMETERS_FILE} parameters.deploymentEnvironment.value "local"
+  jq_string_update ${PARAMETERS_FILE} parameters.coreBaseUrl.value "${BORE_URL_CORE}"
+  jq_string_update ${PARAMETERS_FILE} parameters.optoutBaseUrl.value "${BORE_URL_OPTOUT}"
+  IP_QUERY="properties.outputs.containerIPv4Address.value"
+else
+  # The released template, with a public IP (no subnet). The container group name is fixed per version, so append a
+  # run suffix to keep concurrent runs apart; the name is outside the CCE policy, so the enclave ID is unchanged.
+  jq_string_update ${TEMPLATE_FILE} variables.imageVersion "$(jq -r .variables.imageVersion ${TEMPLATE_FILE})-${RUN_SUFFIX}"
+  AZURE_CONTAINER_GROUP_NAME="${IDENTITY}-$(jq -r .variables.imageVersion ${TEMPLATE_FILE})-0"
+  jq_string_update ${PARAMETERS_FILE} parameters.operatorIdentifier.value "${IDENTITY}"
+  jq_string_update ${PARAMETERS_FILE} parameters.vnetName.value "unused"
+  jq_string_update ${PARAMETERS_FILE} parameters.computeSubnetName.value ""
+  jq_number_boolean_update ${PARAMETERS_FILE} parameters.count.value 1
+  jq_string_update ${PARAMETERS_FILE} parameters.vaultName.value "${VAULT_NAME}"
+  jq_string_update ${PARAMETERS_FILE} parameters.operatorKeyName.value "${OPERATOR_KEY_NAME}"
+  jq_string_update ${PARAMETERS_FILE} parameters.deploymentEnvironment.value "${TARGET_ENVIRONMENT}"
+  jq_string_update ${PARAMETERS_FILE} parameters.skipValidations.value "false"
+  IP_QUERY="properties.outputs.ipAddress.value[0]"
+fi
+DEPLOYMENT_NAME=${AZURE_CONTAINER_GROUP_NAME}
 
 cat ${PARAMETERS_FILE}
 
@@ -86,7 +98,7 @@ fi
 IP=$(az deployment group show \
        -g ${RESOURCE_GROUP} \
        -n ${DEPLOYMENT_NAME} \
-       --query properties.outputs.containerIPv4Address.value | tr -d '"')
+       --query "${IP_QUERY}" | tr -d '"')
 
 echo "Instance IP: ${IP}"
 echo "uid2_pipeline_e2e_operator_url=http://${IP}:8080" >> ${GITHUB_OUTPUT}

@@ -30,11 +30,14 @@ runs:
       shell: bash
       env:
         IMAGE_VERSION: ${{ inputs.operator_image_version }}
+        TARGET_ENVIRONMENT: ${{ inputs.target_environment }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         bash uid2-shared-actions/scripts/azure/prepare_azure_artifacts.sh
 
     - name: Prepare Azure enclave ID
       id: enclave_id
+      if: ${{ inputs.target_environment == 'mock' }}
       shell: bash
       env:
         POLICY_DIGEST_FILE: ${{ steps.enclave_artifacts.outputs.policy_digest_file }}
