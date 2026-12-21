@@ -170,7 +170,7 @@ jobs:
       - name: Checkout uid2-shared-actions repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: v3
+          ref: swi-UID2-8506 # TEMP: revert before merge
           repository: IABTechLab/uid2-shared-actions
           path: uid2-shared-actions
 
@@ -209,7 +209,7 @@ jobs:
       - name: Prepare Azure metadata
         id: prepare_azure_metadata
         if: ${{ inputs.operator_type == 'azure' }}
-        uses: IABTechLab/uid2-shared-actions/actions/prepare_azure_metadata@v3
+        uses: IABTechLab/uid2-shared-actions/actions/prepare_azure_metadata@swi-UID2-8506 # TEMP: revert before merge
         with:
           operator_image_version: ${{ inputs.operator_image_version }}
           target_environment: ${{ inputs.target_environment }}
@@ -253,7 +253,7 @@ jobs:
       - name: Prepare AKS metadata
         id: prepare_aks_metadata
         if: ${{ inputs.operator_type == 'aks' }}
-        uses: IABTechLab/uid2-shared-actions/actions/prepare_aks_metadata@v3
+        uses: IABTechLab/uid2-shared-actions/actions/prepare_aks_metadata@swi-UID2-8506 # TEMP: revert before merge
         with:
           operator_image_version: ${{ inputs.operator_image_version }}
           target_environment: ${{ inputs.target_environment }}
@@ -410,7 +410,7 @@ jobs:
       - name: Checkout uid2-shared-actions repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: v3
+          ref: swi-UID2-8506 # TEMP: revert before merge
           repository: IABTechLab/uid2-shared-actions
           path: uid2-shared-actions
 
