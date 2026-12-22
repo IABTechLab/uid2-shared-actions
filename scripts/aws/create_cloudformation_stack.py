@@ -63,16 +63,13 @@ if args.env == "mock":
     egress.append(create_egress(args.localstack_url, 'E2E - Localstack'))
     cft['Resources']['SecurityGroup']['Properties']['SecurityGroupEgress'] = egress
 
-# Now, we overwrite core, optout URL's with bore addresses.
-secrets = cft['Resources']['TokenSecret']['Properties']['SecretString']['Fn::Join'][1]
-core_index = secrets.index('"core_base_url": "')
-secrets = secrets[:core_index] + secrets[core_index+2:]
-optout_index = secrets.index('", "optout_base_url": "')
-secrets = secrets[:optout_index] + secrets[optout_index+2:]
-secrets = secrets[:1] + [f'"core_base_url": "{args.core_url}"',f', "optout_base_url":  "{args.optout_url}'] + secrets[1:]
-secrets.pop()
-secrets.extend([', "skip_validations": true', f', "debug_mode": {str(args.env != "prod").lower()}', '}'])
-cft['Resources']['TokenSecret']['Properties']['SecretString']['Fn::Join'][1] = secrets
+# Mock declares the local environment, the only one that applies the bore URLs. Integ and prod keep the secret as the template writes it.
+if args.env == "mock":
+    secrets = cft['Resources']['TokenSecret']['Properties']['SecretString']['Fn::Join'][1]
+    secrets = ['local' if s == {'Ref': 'DeployToEnvironment'} else s for s in secrets]
+    assert secrets[-1] == '}'
+    secrets[-1:] = [f', "core_base_url": "{args.core_url}"', f', "optout_base_url": "{args.optout_url}"', ', "debug_mode": true', '}']
+    cft['Resources']['TokenSecret']['Properties']['SecretString']['Fn::Join'][1] = secrets
 
 print(dump_yaml(cft))
 

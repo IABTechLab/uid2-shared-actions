@@ -10,6 +10,24 @@ if [ -z "${IMAGE_VERSION}" ]; then
   exit 1
 fi
 
+if [ -z "${TARGET_ENVIRONMENT}" ]; then
+  echo "TARGET_ENVIRONMENT can not be empty"
+  exit 1
+fi
+
+# Integ and prod deploy the released deployment files, policy included
+if [ "${TARGET_ENVIRONMENT}" != "mock" ]; then
+  IMAGE_VERSION="${IMAGE_VERSION}" FLAVOUR="azure-cc" OUTPUT_DIR="${OUTPUT_DIR}" \
+    bash "${SCRIPT_DIR}/download_deployment_files.sh"
+  if [ -z "${GITHUB_OUTPUT}" ]; then
+    echo "Not in GitHub action"
+  else
+    echo "TEMPLATE_FILE=${OUTPUT_DIR}/operator.json" >> ${GITHUB_OUTPUT}
+    echo "PARAMETERS_FILE=${OUTPUT_DIR}/operator.parameters.json" >> ${GITHUB_OUTPUT}
+  fi
+  exit 0
+fi
+
 IMAGE="ghcr.io/iabtechlab/uid2-operator:${IMAGE_VERSION}"
 
 if [ -d "${OUTPUT_DIR}" ]; then

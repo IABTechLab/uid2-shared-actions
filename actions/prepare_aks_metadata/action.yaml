@@ -44,11 +44,13 @@ runs:
         TARGET_ENVIRONMENT: ${{ inputs.target_environment }}
         OPERATOR_KEY: ${{ inputs.operator_key }}
         RUN_ID: ${{ inputs.run_id }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         bash uid2-shared-actions/scripts/aks/prepare_aks_artifacts.sh
 
     - name: Prepare AKS enclave ID
       id: enclave_id
+      if: ${{ inputs.target_environment == 'mock' }}
       shell: bash
       env:
         POLICY_DIGEST_FILE: ${{ steps.enclave_artifacts.outputs.policy_digest_file }}
@@ -57,6 +59,7 @@ runs:
 
     - name: Prepare AKS enclave metadata
       id: enclave_metadata
+      if: ${{ inputs.target_environment == 'mock' }}
       shell: bash
       env:
         ENCLAVE_ID: ${{ steps.enclave_id.outputs.enclave_id }}
