@@ -67,7 +67,7 @@ jobs:
           publish_vulnerabilities: 'false'
       - env:
           OUTCOME: ${{ steps.scan.outcome }}
-        run: '[[ "$OUTCOME" == "failure" ]]'
+        run: '[[ "$OUTCOME" == "failure" && -e "$RUNNER_TEMP/grype.tar.gz" && ! -e "$RUNNER_TEMP/grype-bin" ]]'
 
   fs:
     runs-on: ubuntu-latest
